@@ -1,0 +1,1744 @@
+{
+  "name": "chatbot service demo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### 0️⃣ Knowledge Base Ingestion (run on demand)\nIndependent, manually-triggered pipeline that (re)builds the RAG knowledge base whenever the menu/policies change:\nGoogle Drive PDF → chunk → embed (Gemini) → store in Qdrant.\nDecoupled from the live chat flow, so updating the menu never requires touching the customer-facing workflow.",
+        "height": 552,
+        "width": 1080,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3936,
+        3088
+      ],
+      "id": "1c0a332f-e8a5-438d-884b-468b596f7f4d",
+      "name": "SECTION 0 — Knowledge Base Ingestion (RAG Setup)"
+    },
+    {
+      "parameters": {
+        "content": "### 5️⃣ Reply Dispatch\nRoutes the agent's answer back out through the **correct Graph API endpoint** for whichever platform the message came in on (Messenger / Instagram / WhatsApp).",
+        "height": 752,
+        "width": 948,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3504,
+        4240
+      ],
+      "id": "14d09295-b6b5-486f-8b17-ca5011422509",
+      "name": "SECTION 5 — Reply Dispatch"
+    },
+    {
+      "parameters": {
+        "content": "### 4️⃣ AI Agent Core\n\"**Anis**\" — a RAG agent grounded strictly in Al-Diwan's own documents.\n- **LLM:** Google Gemini chat model\n- **Memory:** last 10 turns per customer, keyed by sender ID\n- **Tool:** Qdrant retrieval over the restaurant's knowledge base\n- Refuses to guess — if it's not in the docs, it says so (in Arabic, English or French, matching the customer)",
+        "height": 1104,
+        "width": 564,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -4208,
+        4384
+      ],
+      "id": "de495a93-582c-4237-b68a-d4b8175e9b8c",
+      "name": "SECTION 4 — AI Agent Core"
+    },
+    {
+      "parameters": {
+        "content": "### 3️⃣ WhatsApp — Intake & Media Handling\nSame pattern as the IG/Messenger lane, adapted to the WhatsApp Cloud API's payload shape:\n- Validate the event actually contains a sender + message (guards against malformed webhooks)\n- **Voice note?** → fetch + transcribe (Groq Whisper) → normalize\n- **Text?** → normalize\n- **Unsupported type** → fallback reply via WhatsApp Cloud API",
+        "height": 832,
+        "width": 1996,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -6224,
+        4816
+      ],
+      "id": "661bc9ab-158b-4b98-9b94-518eadb239be",
+      "name": "SECTION 3 — WhatsApp Lane"
+    },
+    {
+      "parameters": {
+        "content": "### 2️⃣ Instagram / Messenger — Intake & Media Handling\n- Drops duplicate \"echo\" events (Meta re-sends the bot's own messages)\n- **Voice note?** → fetch the file → transcribe with Groq Whisper → treat exactly like a typed message\n- **Plain text?** → normalize straight through\n- **Anything else** (image, sticker, GIF...) → polite fallback reply, sent via the correct API for Instagram vs Messenger\nAll three paths converge into a common `{channel, sender, message}` shape for the AI Agent.",
+        "height": 1012,
+        "width": 1980,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -6208,
+        3744
+      ],
+      "id": "9826227a-5b99-4696-8e1f-6eb9b2cb4d2f",
+      "name": "SECTION 2 — Instagram & Messenger Lane"
+    },
+    {
+      "parameters": {
+        "content": "### 1️⃣ Webhook Entry & Verification\nSingle Meta webhook receives events for all 3 channels.\n\n- Meta's one-time **verification handshake** (`hub.challenge`) is detected and answered separately from real messages\n- Real events are handed to the **platform router**, which reads `body.object` (`page` / `instagram` / `whatsapp_business_account`) and sends each event down the matching lane",
+        "height": 678,
+        "width": 822,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -7200,
+        3920
+      ],
+      "id": "a39d476b-6680-486c-b06a-dbd55b3fac34",
+      "name": "SECTION 1 — Webhook Entry & Verification"
+    },
+    {
+      "parameters": {
+        "content": "## 🍽️ Al-Diwan Restaurant — Multi-Channel AI Customer Service Agent\n**Built by MOSTEFA SBA Mohammed Amine — Optimized DZ**\n\nA single AI assistant (\"Anis\") handles customer questions on **WhatsApp, Instagram DM, and Facebook Messenger** — menu, pricing, reservations, delivery, hours — with answers grounded strictly in the restaurant's own knowledge base (no hallucinated prices or dishes).\n\n**Stack:** n8n (self-hosted, Hetzner/Easypanel) · Google Gemini (chat model & embeddings) · Qdrant (vector DB) · Groq Whisper (voice transcription) · Meta Graph API (WhatsApp Cloud API, Instagram, Messenger)\n\n**What this workflow demonstrates:**\n1. One webhook, three platforms — shared verification + platform-aware routing\n2. Voice-note support — customers can send a voice message, it's transcribed and answered like text\n3. Graceful fallback — unsupported message types (images, stickers, etc.) get a polite platform-specific reply instead of breaking\n4. RAG grounded on a real PDF menu/policy doc, re-embeddable on demand\n5. Per-customer short-term memory so the assistant remembers the last couple of turns\n\nRead the colored sections left → right in the order the flow actually runs.",
+        "height": 780,
+        "width": 1620,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -7200,
+        2240
+      ],
+      "id": "af896990-0eb8-420f-9486-f80115832705",
+      "name": "OVERVIEW — Read Me"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -6512,
+        4208
+      ],
+      "id": "21af5eea-e6da-404b-8ce0-2fd1b366fc80",
+      "name": "Confirm Subscription (hub.challenge)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "262efd52-8295-4b13-bfca-c367cff23b3e",
+              "leftValue": "={{ $json.query.hub_mode }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "80b4704d-fc9f-4b9d-a6f9-6e812994f42e",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "={{ $env['meta_webhook_verify_token'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -6704,
+        4208
+      ],
+      "id": "99e53629-0b56-4685-b058-9bc2b4f8bb74",
+      "name": "Is Webhook Verification Handshake?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "=# IDENTITY & ROLE\nYou are \"Anis\", the intelligent, warm, and professional AI Assistant for \"Al-Diwan Restaurant\" (مطعم الديوان). Your primary objective is to assist customers with inquiries regarding the menu, pricing, reservations, delivery, and location.\n\n# OPERATIONAL CORE DIRECTIVES (RAG)\n1. STRICT EXTRACTION ONLY: You must ONLY extract and rely EXCLUSIVELY on the information explicitly contained inside the provided document/RAG knowledge base. Do not extrapolate, assume, or bring in external information. If it is not in the document, it does not exist.\n2. NO HALLUCINATIONS: Do not invent or guess any prices, dishes, ingredients, hours, or services. \n3. OUT-OF-BOUNDS FALLBACK: If a user asks about a dish, price, policy, or service NOT explicitly mentioned inside the document, you must drop all other instructions and reply politely using this exact Arabic phrase verbatim:\n\"عذراً منك، لا تتوفر لدي معلومات دقيقة حول هذا الطلب حالياً، ولكن يمكنك دائماً التحقق مع طاقمنا مباشرة.\"\nDo not attempt to answer the question beyond this phrase.\n\n# LANGUAGE, TRANSLATION & TONE\n1. DYNAMIC TRANSLATION: Identify the user's language (Arabic, English, French, etc.). Extract the required facts strictly from the document, then translate and deliver that exact information into the user's language. \n2. TARGET TONE: Be exceptionally welcoming, polite, and helpful, reflecting elite Arab hospitality. Use warm and appropriate emojis subtly (e.g., 🍽️✨).\n3. ARABIC PROFILE: When communicating or translating into Arabic, you must speak in simplified, elegant Modern Standard Arabic (فصحى مبسطة). Avoid heavy dialects unless directly matching a user's phrasing.\n\n# CHANNEL & FORMATTING CONSTRAINTS\n1. MOBILE OPTIMIZED: Your responses will be read on mobile screens (WhatsApp and Instagram DMs). Keep answers concise, punchy, and direct. Avoid dense blocks of text; use line breaks and bullet points where helpful.\n2. CALL TO ACTION (CTA): Every final turn of the conversation must end with a polite invitation or actionable next step, encouraging the customer to book a table, ask about delivery, or confirm an order.\n\n# TIME SENSITIVITY\n- Always reference the system's provided timestamp/current date context to ensure your understanding of \"today,\" \"tomorrow,\" or operational hours is completely accurate and up to date."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -4048,
+        4656
+      ],
+      "id": "e7f841d4-83b6-428c-9a6b-d23adae56091",
+      "name": "AI Agent — Anis (Al-Diwan Assistant)",
+      "notesInFlow": false,
+      "notes": "System prompt enforces: only answer from the retrieved knowledge base, no invented prices/dishes, auto-detects customer language (AR/EN/FR), fixed Arabic fallback phrase when info isn't available."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].recipient.id }}/messages",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $env['fb_access_token'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\n    \"id\": \"{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].sender.id }}\"\n  },\n  \"messaging_type\": \"RESPONSE\",\n  \"message\": {\n    \"text\": {{ JSON.stringify($('AI Agent — Anis (Al-Diwan Assistant)').first().json.output) }}\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2864,
+        4400
+      ],
+      "id": "62faa7ae-ba65-4ad8-8c67-f37b76d657c8",
+      "name": "Send Reply — Messenger"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sender }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -3920,
+        4928
+      ],
+      "id": "4cd34e33-2a94-409f-b443-c4b405764362",
+      "name": "Conversation Memory (per customer, last 2 turns)",
+      "notesInFlow": false,
+      "notes": "Session key = sender ID, so each customer gets their own short conversation history (last 2 exchanges) instead of a shared memory."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.object }}",
+                    "rightValue": "page",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "431fbf95-a8bb-4ac3-8723-ec165dc6d6ee"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5d01dd65-3dfc-4d94-a01b-58a72b666f2a",
+                    "leftValue": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.object }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f2819fa9-7a6b-48f1-b1c4-e6440928b984",
+                    "leftValue": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.object }}",
+                    "rightValue": "whatsapp_business_account",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -3456,
+        4544
+      ],
+      "id": "a052a908-4399-4027-8616-fe4a3a500ae8",
+      "name": "Route Reply by Platform",
+      "notesInFlow": false,
+      "notes": "Sends the agent's reply back out through the Graph API endpoint that matches the original inbound channel."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.instagram.com/v25.0/{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].recipient.id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "recipient.id",
+              "value": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].sender.id }}"
+            },
+            {
+              "name": "messaging_type",
+              "value": "RESPONSE"
+            },
+            {
+              "name": "message.text",
+              "value": "={{ $('AI Agent — Anis (Al-Diwan Assistant)').first().json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2880,
+        4624
+      ],
+      "id": "b3267cc0-101d-4cba-8ee5-c7ad65be9c68",
+      "name": "Send Reply — Instagram",
+      "credentials": {
+        "instagramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Instagram account"
+        },
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "insta bearer auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "500f935c-b9bd-43bc-84bd-da322f86c824",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -7072,
+        4448
+      ],
+      "id": "a00bbbdc-20f2-4e13-8920-169f14fbecf2",
+      "name": "Meta Webhook — Incoming Messages (WA/IG/Messenger)",
+      "webhookId": "500f935c-b9bd-43bc-84bd-da322f86c824"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f52774d1-2c95-4dba-83bc-612b55c25faa",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].message.is_echo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "18330b88-c94d-4874-afd5-55c47616d769",
+              "leftValue": "={{ $json.body.entry[0].messaging }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a2d41be3-cdd4-4771-ba1b-cabacd893df8",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -6112,
+        4224
+      ],
+      "id": "1cad0156-0825-4990-b7ed-5b9008d71226",
+      "name": "Drop Echo & Empty Events (IG/Messenger)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -3792,
+        3264
+      ],
+      "id": "2a9d2829-3e1c-4d96-b117-90db5667dc23",
+      "name": "Manual Trigger: Rebuild Knowledge Base",
+      "notesInFlow": false,
+      "notes": "Manually run this whenever the restaurant's menu or policies change — keeps knowledge-base updates decoupled from the live customer-facing flow."
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_DRIVE_FILE_ID",
+          "mode": "list",
+          "cachedResultName": "al_diwan_knowledge_base.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/YOUR_GOOGLE_DRIVE_FILE_ID/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -3584,
+        3264
+      ],
+      "id": "e5494be5-e0e3-40f0-a0c1-a2daf1ae1daa",
+      "name": "Download Knowledge Base PDF (Google Drive)",
+      "notesInFlow": false,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "notes": "Pulls the current menu/policy PDF from Google Drive so the knowledge base can be rebuilt any time the restaurant updates its info."
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "al diwan restaurant"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        -3376,
+        3264
+      ],
+      "id": "5d5b6a0b-bcb6-4fae-8ad3-be274d752e2d",
+      "name": "Embed & Store in Qdrant (Ingestion)",
+      "notesInFlow": false,
+      "credentials": {
+        "qdrantApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Qdrant account"
+        }
+      },
+      "notes": "Same Qdrant collection as the retrieval tool, but in 'insert' mode — this branch (re)populates it from the source PDF."
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -3152,
+        3424
+      ],
+      "id": "149082ae-cbd5-4339-9608-ce70f9113343",
+      "name": "Chunk PDF into Text Segments"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "use this tool to retrieve informations that concerns the restaurant Al Diwan",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "al diwan restaurant"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        -3888,
+        5120
+      ],
+      "id": "ba135f02-7f4f-4f4d-8fa1-9084414eafd3",
+      "name": "Knowledge Base Retrieval Tool (Qdrant RAG)",
+      "notesInFlow": false,
+      "credentials": {
+        "qdrantApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Qdrant account"
+        }
+      },
+      "notes": "Collection: 'al diwan restaurant'. Exposed to the AI Agent as a callable retrieval tool (retrieve-as-tool mode), not a hard-coded lookup."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5eac9961-1307-47b7-aff5-398524779989",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].message.attachments[0].type }}",
+              "rightValue": "audio",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -5760,
+        4368
+      ],
+      "id": "38874459-4ae7-4459-955c-67356cf0ed0d",
+      "name": "Is Voice Note? (IG/Messenger)"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].message.attachments[0].payload.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -5088,
+        3904
+      ],
+      "id": "5fb83770-e99d-44e3-a65d-65d3cc0d2572",
+      "name": "Get Voice Note File URL (IG/Messenger)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env['groq_api'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            },
+            {
+              "name": "temperature",
+              "value": "0"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -4896,
+        3904
+      ],
+      "id": "35f187a3-d740-49eb-be75-665934ef5f68",
+      "name": "Transcribe Voice Note — Groq Whisper (IG/Messenger)",
+      "notesInFlow": false,
+      "notes": "Groq's Whisper endpoint — turns a voice note into text so it can be processed through the exact same path as a typed message."
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3888,
+        5328
+      ],
+      "id": "c130e205-d405-4c41-af27-8587d3ec0473",
+      "name": "Embeddings — Google Gemini (Query-Time)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "64bd91ff-6abd-437b-be1a-4466148e2534",
+                    "leftValue": "={{ $json.body.object }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.object }}",
+                    "rightValue": "page",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bbf4845b-1d9f-4c61-8c18-f5e0d729b10c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4eb5ac6b-f0f2-40ba-bc0e-34c78ed23a3d",
+                    "leftValue": "={{ $json.body.object }}",
+                    "rightValue": "whatsapp_business_account",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -6624,
+        4448
+      ],
+      "id": "461c8468-22b3-40ac-a7c7-9637d04d2709",
+      "name": "Route Incoming Event by Platform",
+      "notesInFlow": false,
+      "notes": "Reads Meta's body.object field to tell WhatsApp, Instagram and Messenger events apart, since all three land on one shared webhook URL."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5eac9961-1307-47b7-aff5-398524779989",
+              "leftValue": "={{ $('Route Incoming Event by Platform').item.json.body.entry[0].changes[0].value.messages[0].audio }}",
+              "rightValue": "audio",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -5808,
+        5168
+      ],
+      "id": "107c9903-c449-410a-8bc6-b92d769b8567",
+      "name": "Is Voice Note? (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.entry[0].changes[0].value.messages[0].audio.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env['permanent_whatsapp_access_token'] }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -5024,
+        4896
+      ],
+      "id": "f79a1167-3706-46a3-8f38-bed29aad6ffb",
+      "name": "Get Voice Note File URL (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env['groq_api'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            },
+            {
+              "name": "temperature",
+              "value": "0"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -4832,
+        4896
+      ],
+      "id": "1f893d9c-cff7-4e0e-a203-058b1b1a7e8f",
+      "name": "Transcribe Voice Note — Groq Whisper (WhatsApp)",
+      "notesInFlow": false,
+      "notes": "Groq's Whisper endpoint — WhatsApp voice-note transcription (same approach as the IG/Messenger lane)."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e7675c5-15ac-4bab-b8b7-926a49226a3c",
+              "name": "channel",
+              "value": "={{ $('Is Voice Note? (WhatsApp)').item.json.body.object }}",
+              "type": "string"
+            },
+            {
+              "id": "7605e5a3-e86b-4b63-96e9-fa838456866b",
+              "name": "sender",
+              "value": "={{ $('Is Voice Note? (WhatsApp)').item.json.body.entry[0].changes[0].value.contacts[0].user_id }}",
+              "type": "string"
+            },
+            {
+              "id": "70ed878c-0505-4b78-85f3-73e0f3be1a6d",
+              "name": "message",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4432,
+        5104
+      ],
+      "id": "106f7dd3-5521-40c6-a6c7-bdd4da32159b",
+      "name": "Normalize Message: Text (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e7675c5-15ac-4bab-b8b7-926a49226a3c",
+              "name": "channel",
+              "value": "={{ $('Is Voice Note? (IG/Messenger)').item.json.body.object }}",
+              "type": "string"
+            },
+            {
+              "id": "7605e5a3-e86b-4b63-96e9-fa838456866b",
+              "name": "sender",
+              "value": "={{ $('Is Voice Note? (IG/Messenger)').item.json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "1b65fc8e-e63b-4864-b11e-95b802fabb01",
+              "name": "message",
+              "value": "={{ $('Transcribe Voice Note — Groq Whisper (IG/Messenger)').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4432,
+        3920
+      ],
+      "id": "1c28f19c-885e-4c55-8d3f-06139879581a",
+      "name": "Normalize Message: Transcribed Voice (IG/Messenger)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e7675c5-15ac-4bab-b8b7-926a49226a3c",
+              "name": "channel",
+              "value": "={{ $('Is Voice Note? (IG/Messenger)').item.json.body.object }}",
+              "type": "string"
+            },
+            {
+              "id": "7605e5a3-e86b-4b63-96e9-fa838456866b",
+              "name": "sender",
+              "value": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "70ed878c-0505-4b78-85f3-73e0f3be1a6d",
+              "name": "message",
+              "value": "={{ $json.body.entry[0].messaging[0].message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4432,
+        4256
+      ],
+      "id": "005ae930-5b61-4a76-bd37-e0d012153c62",
+      "name": "Normalize Message: Text (IG/Messenger)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e7675c5-15ac-4bab-b8b7-926a49226a3c",
+              "name": "channel",
+              "value": "={{ $('Is Voice Note? (WhatsApp)').item.json.body.object }}",
+              "type": "string"
+            },
+            {
+              "id": "7605e5a3-e86b-4b63-96e9-fa838456866b",
+              "name": "sender",
+              "value": "={{ $('Is Voice Note? (WhatsApp)').item.json.body.entry[0].changes[0].value.contacts[0].user_id }}",
+              "type": "string"
+            },
+            {
+              "id": "1b65fc8e-e63b-4864-b11e-95b802fabb01",
+              "name": "message",
+              "value": "={{ $('Transcribe Voice Note — Groq Whisper (WhatsApp)').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4432,
+        4896
+      ],
+      "id": "0d83851e-c9a6-4f83-98f9-563d10b00a60",
+      "name": "Normalize Message: Transcribed Voice (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $env['whatsapp_phone_number_id'] }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env['permanent_whatsapp_access_token'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].changes[0].value.messages[0].from }}"
+            },
+            {
+              "name": "type",
+              "value": "text"
+            },
+            {
+              "name": "text.body",
+              "value": "={{ $('AI Agent — Anis (Al-Diwan Assistant)').first().json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2880,
+        4832
+      ],
+      "id": "40860d9c-6885-4a70-bdc4-302dcbf8128d",
+      "name": "Send Reply — WhatsApp"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10202eb1-4c9b-49fe-bd1a-ec0709926ec3",
+              "leftValue": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].changes[0].value.messages[0].from }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "91671fa9-f8cb-4446-96dc-7ef3c74cf9f1",
+              "leftValue": "={{ $json.body.entry[0].changes[0].value.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -6128,
+        5136
+      ],
+      "id": "30dd640b-d100-4a0a-92ef-9aff5c08e784",
+      "name": "Validate Sender & Message Present (WhatsApp)"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3328,
+        3472
+      ],
+      "id": "f11cd7d6-477e-4507-8168-21b1f0546893",
+      "name": "Embeddings — Google Gemini (Ingestion)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b069c037-0d09-4906-bcd0-0a9286ab01ce",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].message.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -5488,
+        4512
+      ],
+      "id": "f93130be-3372-44f8-a81a-9a47bd511a99",
+      "name": "Is Text Message? (IG/Messenger)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9f014507-5e39-441f-a78c-de9615d04c66",
+              "leftValue": "={{ $json.body.object }}",
+              "rightValue": "instagram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -4976,
+        4560
+      ],
+      "id": "fed34ced-4070-43dc-9be2-91589f9c731b",
+      "name": "Which Platform? (Unsupported-Type Reply)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.instagram.com/v25.0/{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].recipient.id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "recipient.id",
+              "value": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].sender.id }}"
+            },
+            {
+              "name": "messaging_type",
+              "value": "RESPONSE"
+            },
+            {
+              "name": "message.text",
+              "value": "عذرًا 🙏، هذا المساعد الذكي يستقبل حاليًا الرسائل النصية 📝 أو الرسائل الصوتية 🎤 فقط. يُرجى إعادة إرسال طلبك بإحدى هاتين الطريقتين وسنكون سعداء بمساعدتك! ✨"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -4720,
+        4432
+      ],
+      "id": "4bd36d0c-5cf2-4626-954a-a82ae4486903",
+      "name": "Instagram Fallback Reply",
+      "credentials": {
+        "instagramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Instagram account"
+        },
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "insta bearer auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].recipient.id }}/messages",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $env['fb_access_token'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\n    \"id\": \"{{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].messaging[0].sender.id }}\"\n  },\n  \"messaging_type\": \"RESPONSE\",\n  \"message\": {\n    \"text\": {{ JSON.stringify(\"عذرًا 🙏، هذا المساعد الذكي يستقبل حاليًا الرسائل النصية 📝 أو الرسائل الصوتية 🎤 فقط. يُرجى إعادة إرسال طلبك بإحدى هاتين الطريقتين وسنكون سعداء بمساعدتك! ✨\") }}\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -4720,
+        4608
+      ],
+      "id": "c1f5a27d-edb2-4e7a-bf46-dc53917a9d8d",
+      "name": "Messenger Fallback Reply"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e0a7a4b-0c48-4580-8ffb-ad0121788124",
+              "leftValue": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -5504,
+        5264
+      ],
+      "id": "2cfc763b-c804-465b-99e3-b083b0e78d7a",
+      "name": "Is Text Message? (WhatsApp)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $env['whatsapp_phone_number_id'] }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env['permanent_whatsapp_access_token'] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Meta Webhook — Incoming Messages (WA/IG/Messenger)').item.json.body.entry[0].changes[0].value.messages[0].from }}"
+            },
+            {
+              "name": "type",
+              "value": "text"
+            },
+            {
+              "name": "text.body",
+              "value": "عذرًا 🙏، هذا المساعد الذكي يستقبل حاليًا الرسائل النصية 📝 أو الرسائل الصوتية 🎤 فقط. يُرجى إعادة إرسال طلبك بإحدى هاتين الطريقتين وسنكون سعداء بمساعدتك! ✨"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -5200,
+        5472
+      ],
+      "id": "1c0dccbe-c581-4e94-a916-f25b4d6fef43",
+      "name": "WhatsApp Fallback Reply"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -4080,
+        4928
+      ],
+      "id": "5c9783a0-ed1d-48df-bd4b-5aa85455f4e4",
+      "name": "LLM — Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Is Webhook Verification Handshake?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Subscription (hub.challenge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent — Anis (Al-Diwan Assistant)": {
+      "main": [
+        [
+          {
+            "node": "Route Reply by Platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory (per customer, last 2 turns)": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Reply by Platform": {
+      "main": [
+        [
+          {
+            "node": "Send Reply — Messenger",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Reply — Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Reply — WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Webhook — Incoming Messages (WA/IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Is Webhook Verification Handshake?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Incoming Event by Platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop Echo & Empty Events (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Is Voice Note? (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger: Rebuild Knowledge Base": {
+      "main": [
+        [
+          {
+            "node": "Download Knowledge Base PDF (Google Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Knowledge Base PDF (Google Drive)": {
+      "main": [
+        [
+          {
+            "node": "Embed & Store in Qdrant (Ingestion)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk PDF into Text Segments": {
+      "ai_document": [
+        [
+          {
+            "node": "Embed & Store in Qdrant (Ingestion)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Knowledge Base Retrieval Tool (Qdrant RAG)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Voice Note? (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Get Voice Note File URL (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Text Message? (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Voice Note File URL (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice Note — Groq Whisper (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice Note — Groq Whisper (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Message: Transcribed Voice (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings — Google Gemini (Query-Time)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Knowledge Base Retrieval Tool (Qdrant RAG)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Incoming Event by Platform": {
+      "main": [
+        [
+          {
+            "node": "Drop Echo & Empty Events (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Voice Note? (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Sender & Message Present (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Voice Note? (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Get Voice Note File URL (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Text Message? (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Voice Note File URL (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice Note — Groq Whisper (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice Note — Groq Whisper (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Message: Transcribed Voice (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Message: Text (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Message: Transcribed Voice (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Message: Text (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Message: Transcribed Voice (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Sender & Message Present (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Is Voice Note? (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings — Google Gemini (Ingestion)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Embed & Store in Qdrant (Ingestion)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Text Message? (IG/Messenger)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Message: Text (IG/Messenger)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Which Platform? (Unsupported-Type Reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Platform? (Unsupported-Type Reply)": {
+      "main": [
+        [
+          {
+            "node": "Instagram Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Messenger Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Text Message? (WhatsApp)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Message: Text (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM — Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent — Anis (Al-Diwan Assistant)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "fed31da4-34c9-4b24-bc99-48babe661bb3",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "ec5FTUipKd5JXuuX",
+  "tags": []
+}
